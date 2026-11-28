@@ -15,7 +15,7 @@ RP Duo Lite Emulator is an unofficial custom build of the Android Emulator that 
 
 - **End users** do not need the source tree: download the macOS arm64 prebuilt package from [GitHub Releases](../../releases) and follow [Installation](#installation).
 - **This repository** is the full AOSP `external/qemu` source tree (upstream branch emu-master-dev, Emulator baseline 35.6.3 Canary, baseline merge commit `ae9d18d2`) with this project's changes applied on top (about 28 files, concentrated under `android-qemu2-glue/` and `android/`).
-- To keep the tree lean, upstream QEMU roms and other git submodules unrelated to this build have been removed (see commit `a5c955ab`).
+- To keep the tree lean, upstream QEMU roms and other git submodules unrelated to this build have been removed (see commit `22a637c1`).
 
 ## Images
 

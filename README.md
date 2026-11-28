@@ -15,7 +15,7 @@ English documentation: [README.en.md](README.en.md)
 
 - **普通用户**不需要碰源码：直接从 [GitHub Releases](../../releases) 下载 macOS arm64 预编译包，按[安装与启动](#安装与启动)操作即可。
 - **本仓库**是完整的 AOSP `external/qemu` 源码树（上游分支 emu-master-dev，Emulator 基线版本 35.6.3 Canary，基线 merge commit `ae9d18d2`），在其上叠加了本项目的修改（约 28 个文件，集中在 `android-qemu2-glue/` 与 `android/` 目录）。
-- 为减小体积，上游 QEMU roms 等与本构建无关的 git 子模块已被移除（见提交 `a5c955ab`）。
+- 为减小体积，上游 QEMU roms 等与本构建无关的 git 子模块已被移除（见提交 `22a637c1`）。
 
 ## 图片
 
