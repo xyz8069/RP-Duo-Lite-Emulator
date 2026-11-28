@@ -172,15 +172,19 @@ private:
                     google_breakpad::BasicSourceLineResolver& lineResolver,
                     google_breakpad::ProcessState& processState) {
         auto crashpad_info = dump.GetCrashpadInfo();
-        auto module_annotations = crashpad_info->module_annotations();
         std::string hw_ini = "";
-        for (const auto& annotation : module_annotations) {
-            // The crash report should have an annotation which points to our
-            // config. We will use this to fix up things if needed.
-            auto it = annotation.find(CRASH_AVD_INI);
-
-            if (it != annotation.end()) {
-                hw_ini = it->second;
+        if (crashpad_info) {
+            const auto* module_annotations =
+                    crashpad_info->GetModuleCrashpadInfoAnnotationObjects();
+            if (module_annotations) {
+                for (const auto& module : *module_annotations) {
+                    for (const auto& annotation : module) {
+                        if (annotation.name == CRASH_AVD_INI) {
+                            hw_ini.assign(annotation.value.begin(),
+                                          annotation.value.end());
+                        }
+                    }
+                }
             }
         }
 

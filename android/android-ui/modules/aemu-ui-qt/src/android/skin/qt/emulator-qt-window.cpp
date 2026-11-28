@@ -1303,7 +1303,104 @@ void EmulatorQtWindow::setRelativeMouseCoordMode(bool state) {
     mRelativeMouseCoordMode = state;
 }
 
+namespace {
+int rpActiveControl = 0;
+constexpr int rpGamepadTag = 0x8000;
+std::map<int, bool> rpMouseButtons;
+std::map<int, bool> rpPhysicalButtons;
+int rpMouseAxes[4] = {};
+int rpPhysicalAxes[4] = {};
+
+void rpVisualEvent(EmulatorQtWindow* window, bool physical,
+                   int type, int code, int value) {
+    if (type == 1) {
+        (physical ? rpPhysicalButtons : rpMouseButtons)[code] = value != 0;
+    } else if (type == 3) {
+        int index = code == 0 ? 0 : code == 1 ? 1 :
+                    code == 3 ? 2 : code == 4 ? 3 : -1;
+        if (index >= 0) (physical ? rpPhysicalAxes : rpMouseAxes)[index] = value;
+    }
+    window->update();
+}
+
+void rpSendGamepad(EmulatorQtWindow* window, int type, int code, int value) {
+    SkinEvent event = createSkinEvent(kEventGeneric);
+    event.u.generic_event.type = rpGamepadTag | type;
+    event.u.generic_event.code = code;
+    event.u.generic_event.value = value;
+    window->queueSkinEvent(std::move(event));
+    event = createSkinEvent(kEventGeneric);
+    event.u.generic_event.type = rpGamepadTag;
+    event.u.generic_event.code = 0;
+    event.u.generic_event.value = 0;
+    window->queueSkinEvent(std::move(event));
+}
+
+bool rpSkinMouse(EmulatorQtWindow* window, const QPointF& p,
+                 int width, int height, int phase) {
+    if (!getenv("RP_DUO_LITE_GAMEPAD") || width <= 0 || height <= 0) return false;
+    const double x = p.x() * 1911.0 / width;
+    const double y = p.y() * 2194.0 / height;
+    auto inside = [x, y](double cx, double cy, double radius) {
+        return (x-cx)*(x-cx) + (y-cy)*(y-cy) <= radius*radius;
+    };
+    // Linux evdev button codes: A/B/X/Y match labels on the skin.
+    if (phase == 0) {
+        if (inside(1721,1334,60)) rpActiveControl = 0x133;
+        else if (inside(1616,1436,60)) rpActiveControl = 0x134;
+        else if (inside(1823,1434,60)) rpActiveControl = 0x130;
+        else if (inside(1721,1533,60)) rpActiveControl = 0x131;
+        else if (x >= 52 && x <= 190 && y >= 1048 && y <= 1174) rpActiveControl = 0x136;
+        else if (x >= 205 && x <= 345 && y >= 1048 && y <= 1174) rpActiveControl = 0x138;
+        else if (x >= 1562 && x <= 1700 && y >= 1048 && y <= 1174) rpActiveControl = 0x139;
+        else if (x >= 1720 && x <= 1860 && y >= 1048 && y <= 1174) rpActiveControl = 0x137;
+        else if (inside(210.5,1780.5,155)) rpActiveControl = -1;
+        else if (inside(1710.5,1780.5,155)) rpActiveControl = -2;
+        else if (x >= 72 && x <= 332 && y >= 1305 && y <= 1571) {
+            const double dx = x - 202, dy = y - 1438;
+            rpActiveControl = (std::abs(dx) > std::abs(dy))
+                    ? (dx < 0 ? 0x222 : 0x223) : (dy < 0 ? 0x220 : 0x221);
+        } else return false;
+        if (rpActiveControl > 0) {
+            rpVisualEvent(window, false, 1, rpActiveControl, 1);
+            rpSendGamepad(window, 1, rpActiveControl, 1);
+        }
+    }
+    if (!rpActiveControl) return false;
+    if (rpActiveControl < 0) {
+        const int axis = rpActiveControl == -1 ? 0 : 3;
+        const double cx = rpActiveControl == -1 ? 210.5 : 1710.5;
+        double dx = (x - cx) / 118.0, dy = (y - 1780.5) / 118.0;
+        const double length = std::hypot(dx, dy);
+        if (length > 1.0) { dx /= length; dy /= length; }
+        if (phase == 2) dx = dy = 0;
+        rpVisualEvent(window, false, 3, axis, static_cast<int>(dx * 32767));
+        rpVisualEvent(window, false, 3, axis + 1, static_cast<int>(dy * 32767));
+        rpSendGamepad(window, 3, axis, static_cast<int>(dx * 32767));
+        rpSendGamepad(window, 3, axis + 1, static_cast<int>(dy * 32767));
+    } else if (phase == 2) {
+        rpVisualEvent(window, false, 1, rpActiveControl, 0);
+        rpSendGamepad(window, 1, rpActiveControl, 0);
+    }
+    if (phase == 2) rpActiveControl = 0;
+    return true;
+}
+
+#ifdef __APPLE__
+void rpPhysicalGamepadEvent(int type, int code, int value) {
+    auto window = EmulatorQtWindow::getInstance();
+    if (window) {
+        window->runOnUiThread([window, type, code, value]() {
+            rpVisualEvent(window, true, type, code, value);
+            rpSendGamepad(window, type, code, value);
+        });
+    }
+}
+#endif
+}  // namespace
+
 void EmulatorQtWindow::mouseMoveEvent(QMouseEvent* event) {
+    if (rpActiveControl && rpSkinMouse(this, event->position(), width(), height(), 1)) return;
     // The motion event will interfere with the swipe gesture being synthesized.
     if (mWheelScrollTimer.isActive())
         return;
@@ -1403,6 +1500,8 @@ void EmulatorQtWindow::leaveEvent(QEvent* event) {
 }
 
 void EmulatorQtWindow::mousePressEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton &&
+        rpSkinMouse(this, event->position(), width(), height(), 0)) return;
     // Enable the mouse grab for VirtioMouse. If VirtioDualModeMouse is
     // enabled, mouse grab is enabled only in the relative coordinates mode.
     // TODO(b/368630314): On mac os, the cursor shape does not change on button
@@ -1479,6 +1578,8 @@ void EmulatorQtWindow::mousePressEvent(QMouseEvent* event) {
 }
 
 void EmulatorQtWindow::mouseReleaseEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton && rpActiveControl &&
+        rpSkinMouse(this, event->position(), width(), height(), 2)) return;
     // Pen long press generates synthesized mouse events,
     // which need to be filtered out
     if (android::featurecontrol::isEnabled(
@@ -1726,6 +1827,56 @@ void EmulatorQtWindow::paintEvent(QPaintEvent*) {
             painter.drawPixmap(r, mScaledBackingImage);
         }
     }
+
+    if (getenv("RP_DUO_LITE_GAMEPAD")) {
+        painter.save();
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.scale(width() / 1911.0, height() / 2194.0);
+        painter.setPen(QPen(QColor(255, 255, 255, 170), 5));
+        painter.setBrush(QColor(255, 255, 255, 70));
+        auto pressed = [](int code) {
+            return rpMouseButtons[code] || rpPhysicalButtons[code];
+        };
+        auto button = [&](int code, double x, double y) {
+            if (pressed(code)) painter.drawEllipse(QPointF(x, y), 49, 49);
+        };
+        button(0x133, 1721, 1334);
+        button(0x134, 1616, 1436);
+        button(0x130, 1823, 1434);
+        button(0x131, 1721, 1533);
+        auto shoulder = [&](int code, QRectF rect, const QString& label) {
+            bool down = rpMouseButtons[code] || rpPhysicalButtons[code];
+            painter.setPen(QPen(down ? QColor(255,255,255,220) : QColor(92,82,75,180),
+                                down ? 5 : 3));
+            painter.setBrush(down ? QColor(255,255,255,105) : QColor(65,58,54,70));
+            painter.drawRoundedRect(rect, 18, 18);
+            painter.setPen(down ? QColor(35,32,30,230) : QColor(45,41,38,210));
+            QFont labelFont = painter.font();
+            labelFont.setBold(true);
+            labelFont.setPixelSize(31);
+            painter.setFont(labelFont);
+            painter.drawText(rect, Qt::AlignCenter, label);
+        };
+        shoulder(0x136, QRectF(60, 1060, 120, 100), "L1");
+        shoulder(0x138, QRectF(215, 1060, 120, 100), "L2");
+        shoulder(0x139, QRectF(1568, 1060, 120, 100), "R2");
+        shoulder(0x137, QRectF(1730, 1060, 120, 100), "R1");
+        if (pressed(0x220)) painter.drawRoundedRect(QRectF(150, 1307, 104, 100), 14, 14);
+        if (pressed(0x221)) painter.drawRoundedRect(QRectF(150, 1470, 104, 98), 14, 14);
+        if (pressed(0x222)) painter.drawRoundedRect(QRectF(75, 1387, 100, 102), 14, 14);
+        if (pressed(0x223)) painter.drawRoundedRect(QRectF(229, 1387, 100, 102), 14, 14);
+        for (int stick = 0; stick < 2; ++stick) {
+            int i = stick * 2;
+            int x = rpMouseAxes[i] ? rpMouseAxes[i] : rpPhysicalAxes[i];
+            int y = rpMouseAxes[i + 1] ? rpMouseAxes[i + 1] : rpPhysicalAxes[i + 1];
+            if (x || y) {
+                QPointF center(stick ? 1710.5 : 210.5, 1780.5);
+                center += QPointF(x * 50.0 / 32767, y * 50.0 / 32767);
+                painter.drawEllipse(center, 75, 75);
+            }
+        }
+        painter.restore();
+    }
 }
 
 void EmulatorQtWindow::raise() {
@@ -1737,6 +1888,11 @@ void EmulatorQtWindow::raise() {
 }
 
 void EmulatorQtWindow::show() {
+#ifdef __APPLE__
+    if (getenv("RP_DUO_LITE_GAMEPAD")) {
+        rpMacStartGamepads(rpPhysicalGamepadEvent);
+    }
+#endif
     if (mClosed) {
         return;
     }
@@ -4029,19 +4185,42 @@ bool EmulatorQtWindow::addMultiDisplayWindow(uint32_t id,
     SkinEvent skin_event;
     if (add) {
         QRect windowGeo = this->geometry();
-        if (!mBackingSurface) {
-            LOG(ERROR) << "backing surface not ready, cancel window creation";
+        if (!mBackingSurface || !mBackingSurface->bitmap) {
+            LOG(ERROR) << "backing surface bitmap not ready, cancel window creation";
+            return false;
+        }
+        QSize backingSize = mBackingSurface->bitmap->size();
+        if (backingSize.width() <= 0 || backingSize.height() <= 0 ||
+            windowGeo.width() <= 0 || w == 0 || h == 0) {
+            LOG(ERROR) << "invalid backing surface or display size, cancel window creation";
             return false;
         }
         skin_event = createSkinEvent(kEventAddDisplay);
         skin_event.u.add_display.width = w;
         skin_event.u.add_display.height = h;
         skin_event.u.add_display.id = id;
-        QSize backingSize = mBackingSurface->bitmap->size();
-        float scale = (float)windowGeo.width() / (float)backingSize.width();
+        float scale = static_cast<float>(windowGeo.width()) /
+                      static_cast<float>(backingSize.width());
+        int32_t displayX = -1;
+        int32_t displayY = -1;
+        uint32_t displayW = 0;
+        uint32_t displayH = 0;
+        const auto multiDisplay = android::MultiDisplay::getInstance();
+        const bool hasSkinPosition =
+                multiDisplay &&
+                multiDisplay->getDisplayPose(id, &displayX, &displayY,
+                                             &displayW, &displayH) == 0 &&
+                displayX >= 0 && displayY >= 0 &&
+                displayW <= static_cast<uint32_t>(backingSize.width()) &&
+                displayH <= static_cast<uint32_t>(backingSize.height()) &&
+                static_cast<int64_t>(displayX) + displayW <= backingSize.width() &&
+                static_cast<int64_t>(displayY) + displayH <= backingSize.height();
+        const bool embedInSkin = hasSkinPosition;
         if (mMultiDisplayWindow[id] == nullptr) {
             // create qt window for the 1st time.
-            mMultiDisplayWindow[id].reset(new MultiDisplayWidget(w, h, id));
+            mMultiDisplayWindow[id].reset(
+                    new MultiDisplayWidget(w, h, id,
+                                           embedInSkin ? this : nullptr));
             char title[16];
             uint32_t tId;
             if (id >= android::MultiDisplay::s_displayIdInternalBegin &&
@@ -4054,14 +4233,21 @@ bool EmulatorQtWindow::addMultiDisplayWindow(uint32_t id,
             LOG(INFO) << "DisplayId: " << id << ", Title: " << tId;
             snprintf(title, 16, "Display %d", tId);
             mMultiDisplayWindow[id]->setWindowTitle(title);
-            QRect geoTool = mToolWindow->geometry();
-            mMultiDisplayWindow[id]->move(
-                    geoTool.right() + (mMultiDisplayWindow.size() - 1) * 100,
-                    geoTool.top());
+            if (!embedInSkin) {
+                QRect geoTool = mToolWindow->geometry();
+                mMultiDisplayWindow[id]->move(
+                        geoTool.right() + (mMultiDisplayWindow.size() - 1) * 100,
+                        geoTool.top());
+            }
         }
         mMultiDisplayWindow[id]->setMouseTracking(true);
         mMultiDisplayWindow[id]->setFixedSize(
                 QSize((int)(w * scale), (int)(h * scale)));
+        if (embedInSkin) {
+            mMultiDisplayWindow[id]->move(
+                    static_cast<int>(displayX * scale),
+                    static_cast<int>(displayY * scale));
+        }
         mMultiDisplayWindow[id]->show();
     } else {
         skin_event = createSkinEvent(kEventRemoveDisplay);

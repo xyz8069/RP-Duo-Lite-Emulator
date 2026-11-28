@@ -241,6 +241,11 @@ void MultiDisplayWidget::clearGL() {
 }
 
 void MultiDisplayWidget::repaintGL() {
+    if (mColorBufferId == 0) {
+        mGLES2->glClear(GL_COLOR_BUFFER_BIT);
+        return;
+    }
+
     mGLES2->glUseProgram(mProgram);
     mGLES2->glBindBuffer(GL_ARRAY_BUFFER, mVertexBuffer);
     mGLES2->glEnableVertexAttribArray(mPositionSlot);

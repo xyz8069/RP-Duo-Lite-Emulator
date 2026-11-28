@@ -516,10 +516,10 @@ prepare_build_for_darwin() {
     OSX_DESIRED=12.2
 
     # This is the list of supported SDKs,
-    OSX_SDK_SUPPORTED="${OSX_REQUIRED} 10.15 10.16 11.0 11.1 11.2 11.3 11.4 11.5 11.6 12.0 12.1 12.3 13.0 13.1 13.3 14.0 14.2 14.3 14.4 14.5 15.0 15.1 15.2"
+    OSX_SDK_SUPPORTED="${OSX_REQUIRED} 10.15 10.16 11.0 11.1 11.2 11.3 11.4 11.5 11.6 12.0 12.1 12.3 13.0 13.1 13.3 14.0 14.2 14.3 14.4 14.5 15.0 15.1 15.2 27.2"
     OSX_XCODE=$(xcodebuild -version | tr '\n' ' ')
     OSX_SDK_INSTALLED_LIST=$(xcodebuild -showsdks 2>/dev/null | \
-            egrep --color=never -o " macosx\d+.\d+$" | sed -e "s/.*macosx//g" | sort -n | \
+            egrep --color=never -o " macosx[0-9]+[.][0-9]+$" | sed -e "s/.*macosx//g" | sort -n | \
             tr '\n' ' ')
     if [ -z "$OSX_SDK_INSTALLED_LIST" ]; then
         panic "Please install XCode for compatible with os version: $OSX_VERSION on this machine!"
@@ -535,7 +535,7 @@ prepare_build_for_darwin() {
 
     # Extract the Xcode version, and use version sort to stack the installed version
     # on top of what you have. If your version is to low it ends up on top.
-    OSX_XCODE_VERSION=$(xcodebuild -version | egrep 'Xcode (\d+.\d+)' | sed 's/Xcode //g')
+    OSX_XCODE_VERSION=$(xcodebuild -version | egrep 'Xcode ([0-9]+[.][0-9]+)' | sed 's/Xcode //g')
     VERSION_SORT=$(printf "$MIN_XCODE\n$OSX_XCODE_VERSION" | sort --version-sort | head -n 1)
 
     if test "$VERSION_SORT" != "$MIN_XCODE"; then
@@ -787,10 +787,10 @@ prepare_build_for_darwin_aarch64() {
     CLANG_BINDIR=$PREBUILT_TOOLCHAIN_DIR/bin
     OSX_VERSION=$(sw_vers -productVersion)
     OSX_DEPLOYMENT_TARGET=10.16
-    OSX_SDK_SUPPORTED="10.11 10.12 10.13 10.14 10.15 10.16 11.0 11.1 11.2 11.3 11.4 11.5 11.6 12.0 12.1 12.3 13.0 13.1 13.3 14.0 14.2 14.3 14.4 14.5 15.0 15.1 15.2"
+    OSX_SDK_SUPPORTED="10.11 10.12 10.13 10.14 10.15 10.16 11.0 11.1 11.2 11.3 11.4 11.5 11.6 12.0 12.1 12.3 13.0 13.1 13.3 14.0 14.2 14.3 14.4 14.5 15.0 15.1 15.2 27.2"
     OSX_SDK_INSTALLED_LIST=$(xcodebuild -showsdks 2>/dev/null | \
-            grep --color=never macosx | sed -e "s/.*macosx10\.//g" | sort -n | \
-            sed -e 's/^/10./g' | tr '\n' ' ')
+            grep --color=never -Eo 'macosx[0-9]+[.][0-9]+$' | sed -e "s/.*macosx//g" | sort -n | \
+            tr '\n' ' ')
     if [ -z "$OSX_SDK_INSTALLED_LIST" ]; then
         panic "Please install XCode on this machine!"
     fi
@@ -832,6 +832,7 @@ prepare_build_for_darwin_aarch64() {
     EXTRA_CFLAGS="$common_FLAGS -B/usr/bin"
     EXTRA_CXXFLAGS="$common_FLAGS -B/usr/bin"
     var_append EXTRA_CXXFLAGS "-stdlib=libc++"
+    var_append EXTRA_CXXFLAGS "-fuse-ld=$(xcrun --find ld)"
     EXTRA_LDFLAGS="$common_FLAGS"
 }
 

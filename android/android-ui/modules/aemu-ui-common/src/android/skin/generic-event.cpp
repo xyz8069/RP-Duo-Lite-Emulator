@@ -41,7 +41,9 @@ void skin_generic_event_process_event(SkinGenericEvent* ge, SkinEvent* ev) {
         int type = ev->u.generic_event.type;
         int code = ev->u.generic_event.code;
         int value = ev->u.generic_event.value;
-        int displayId = 0;
+        // The high bit marks events intended for the RP Duo virtual gamepad.
+        int displayId = (type & 0x8000) ? -2 : 0;
+        type &= 0x7fff;
         skin_generic_event_add_event(ge, type, code, value, displayId);
         skin_generic_event_flush(ge);
     }

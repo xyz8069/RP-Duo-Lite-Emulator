@@ -827,6 +827,10 @@ private:
 static void initialize_virtio_input_devs(android::ParameterList& args,
                                          AndroidHwConfig* hw) {
     if (fc::isEnabled(fc::VirtioInput)) {
+        if (getenv("RP_DUO_LITE_GAMEPAD")) {
+            args.add("-device");
+            args.add("rp-duo-gamepad-pci");
+        }
         if (fc::isEnabled(fc::VirtioMouse)) {
             if (fc::isEnabled(fc::VirtioDualModeMouse)) {
                 args.add("-device");

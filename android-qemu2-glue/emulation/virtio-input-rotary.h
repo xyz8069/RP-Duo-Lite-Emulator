@@ -19,5 +19,6 @@
 ANDROID_BEGIN_HEADER
 
 extern void virtio_send_rotary_event(int delta);
+extern void rp_gamepad_send_event(int type, int code, int value);
 
 ANDROID_END_HEADER

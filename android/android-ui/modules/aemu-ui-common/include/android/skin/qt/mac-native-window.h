@@ -15,6 +15,7 @@
 
 ANDROID_BEGIN_HEADER
 
+void rpMacStartGamepads(void (*send)(int, int, int));
 void* getNSWindow(void* ns_view);
 void nsWindowHideWindowButtons(void* ns_window);
 int numHeldMouseButtons();

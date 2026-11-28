@@ -82,6 +82,10 @@ static void user_event_key(unsigned code, bool down) {
  * supported by default.
  */
 static void user_event_generic(SkinGenericEventCode event) {
+    if (event.displayId == -2) {
+        rp_gamepad_send_event(event.type, event.code, event.value);
+        return;
+    }
     bool sent = false;
     if (feature_is_enabled(kFeature_VirtioInput)) {
         sent = android_virtio_input_send(event.type, event.code, event.value,
