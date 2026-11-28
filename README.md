@@ -31,11 +31,6 @@ English documentation: [README.en.md](README.en.md)
 
 <p align="center">
   <img width="480" alt="RP Duo Lite 双屏设备皮肤预览" src="docs/images/device-overview.png"><br>
-  <sub>皮肤静态总览：上屏开口为占位色（见已知限制），非副屏黑屏</sub>
-</p>
-
-<p align="center">
-  <img width="360" alt="皮肤控制区布局" src="docs/images/controller-layout.png"><br>
   <sub>控制区布局：左十字键与摇杆、右 ABXY 与摇杆，均为皮肤上的可点击区域</sub>
 </p>
 

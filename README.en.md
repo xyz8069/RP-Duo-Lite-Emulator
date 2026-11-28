@@ -31,11 +31,6 @@ RP Duo Lite Emulator is an unofficial custom build of the Android Emulator that 
 
 <p align="center">
   <img width="480" alt="RP Duo Lite dual-screen device skin preview" src="docs/images/device-overview.png"><br>
-  <sub>Static skin overview: the screen apertures show placeholder colors (see Known limitations) — this does not mean the second screen is off</sub>
-</p>
-
-<p align="center">
-  <img width="360" alt="Skin controller layout" src="docs/images/controller-layout.png"><br>
   <sub>Controller layout: D-pad and left stick on the left, ABXY and right stick on the right — all clickable regions on the skin</sub>
 </p>
 
