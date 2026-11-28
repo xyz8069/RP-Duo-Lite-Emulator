@@ -6,6 +6,11 @@ RP Duo Lite Emulator is an unofficial custom build of the Android Emulator that 
 
 中文文档：[README.md](README.md)
 
+<p align="center">
+  <img width="640" alt="RP Duo Lite Emulator concept render" src="docs/images/hero-banner.png"><br>
+  <sub>Concept render (AI-generated; screen contents are illustrative, not real captures)</sub>
+</p>
+
 ## Repository vs. Releases
 
 - **End users** do not need the source tree: download the macOS arm64 prebuilt package from [GitHub Releases](../../releases) and follow [Installation](#installation).
@@ -13,6 +18,16 @@ RP Duo Lite Emulator is an unofficial custom build of the Android Emulator that 
 - To keep the tree lean, upstream QEMU roms and other git submodules unrelated to this build have been removed (see commit `a5c955ab`).
 
 ## Images
+
+<p align="center">
+  <img width="400" alt="Device concept render" src="docs/images/device-showcase.png"><br>
+  <sub>Device concept render (AI-generated, not a real capture)</sub>
+</p>
+
+<p align="center">
+  <img width="560" alt="Hinge shoulder buttons concept render" src="docs/images/device-perspective.png"><br>
+  <sub>Concept render of the L1/L2/R2/R1 shoulder buttons on the hinge (AI-generated, not a real capture)</sub>
+</p>
 
 <p align="center">
   <img width="480" alt="RP Duo Lite dual-screen device skin preview" src="docs/images/device-overview.png"><br>
@@ -28,8 +43,6 @@ RP Duo Lite Emulator is an unofficial custom build of the Android Emulator that 
   <img width="640" alt="Android main display screenshot" src="docs/images/android-main-display.png"><br>
   <sub>Android main display captured on an RP Duo Lite AVD</sub>
 </p>
-
-The third image is the Android main display captured on an RP Duo Lite AVD. The Android virtual second display cannot yet be captured individually through the current Emulator screencap interface, so the screen apertures in the skin overview show placeholder colors — this does not mean the second screen is black.
 
 ## Features
 

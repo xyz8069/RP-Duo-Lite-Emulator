@@ -1,10 +1,15 @@
 # RP Duo Lite Emulator
 
-RP Duo Lite Emulator 是基于 Android Emulator 的非官方定制构建，为 RP Duo Lite 双屏外壳和游戏手柄输入提供独立的模拟器实现。它与 Android Studio 自带的 Emulator 分开安装。
+RP Duo Lite Emulator 是基于 Android Emulator 的非官方定制构建，为 RP Duo Lite 双屏外壳和游戏手柄输入提供独立的模拟器实现。
 
 > 本项目与 Google、Android 或 RP Duo Lite 厂商无关。"RP Duo Lite" 名称归其权利人所有，此处仅用于描述适配目标。当前预编译构建面向 Apple Silicon Mac（macOS arm64），属于实验性软件。
 
 English documentation: [README.en.md](README.en.md)
+
+<p align="center">
+  <img width="640" alt="RP Duo Lite Emulator 渲染示意图" src="docs/images/hero-banner.png"><br>
+  <sub>渲染示意图（AI 生成，屏幕内容仅为示意，非实机截图）</sub>
+</p>
 
 ## 仓库与 Release 的关系
 
@@ -13,6 +18,16 @@ English documentation: [README.en.md](README.en.md)
 - 为减小体积，上游 QEMU roms 等与本构建无关的 git 子模块已被移除（见提交 `a5c955ab`）。
 
 ## 图片
+
+<p align="center">
+  <img width="400" alt="整机渲染示意图" src="docs/images/device-showcase.png"><br>
+  <sub>整机渲染示意图（AI 生成，非实机截图）</sub>
+</p>
+
+<p align="center">
+  <img width="560" alt="铰链肩键渲染示意图" src="docs/images/device-perspective.png"><br>
+  <sub>铰链 L1/L2/R2/R1 肩键渲染示意图（AI 生成，非实机截图）</sub>
+</p>
 
 <p align="center">
   <img width="480" alt="RP Duo Lite 双屏设备皮肤预览" src="docs/images/device-overview.png"><br>
@@ -25,11 +40,9 @@ English documentation: [README.en.md](README.en.md)
 </p>
 
 <p align="center">
-  <img width="640" alt="Android 主屏实际运行截图" src="docs/images/android-main-display.png"><br>
-  <sub>RP Duo Lite AVD 上捕获的 Android 主屏运行画面</sub>
+  <img width="640" alt="Android 实际运行截图" src="docs/images/android-main-display.png"><br>
+  <sub>RP Duo Lite AVD 上捕获的 Android 运行画面</sub>
 </p>
-
-第三张是在 RP Duo Lite AVD 上捕获的 Android 主屏运行画面。Android 的虚拟副屏不能通过当前 Emulator 的 screencap 接口单独截取，因此皮肤总览图中的屏幕开口显示为占位色，不代表副屏黑屏。
 
 ## 功能
 
@@ -131,25 +144,6 @@ ninja -C objs-direct emulator
 ```
 
 本项目的实体游戏手柄接入使用 macOS IOKit HID；其他宿主平台需要单独实现物理手柄输入桥接。
-
-## GitHub Release
-
-每次发布提供单独的 macOS arm64 压缩包，包含：
-
-- 完整 Emulator 运行时（emulator、qemu、lib64、resources 等目录原样保留）
-- 启动脚本（`RP Duo Lite Emulator/Launch RP Duo Lite Emulator.command`）
-- `skins/RP-Duo-Lite-Plus-Skin`
-- `LICENSE`、`NOTICE.txt`、`NOTICE.csv`（三者均已提交在仓库根目录）
-
-不要只打包 emulator 或 qemu-system-aarch64，因为它们依赖同目录的动态库、插件和资源。
-
-发布前请在一台干净的 Apple Silicon Mac 上验证：
-
-- 启动脚本能定位 Android SDK 和 API 35 arm64 系统镜像。
-- AVD 冷启动完成，Android 显示管理器中存在主副屏。
-- 鼠标 ABXY、十字键、肩键和摇杆映射可用。
-- 至少一款实际连接的 HID 手柄完成按键和摇杆验证。
-- 发行包保留所有上游许可证及 NOTICE 文件。
 
 ## 参与贡献
 
